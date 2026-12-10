@@ -1,19 +1,22 @@
 package com.example.listajavier;
 
+import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import java.util.ArrayList;
 import com.bumptech.glide.Glide;
+
+import java.util.ArrayList;
+
 public class AdaptadorVideojuegos
         extends RecyclerView.Adapter<AdaptadorVideojuegos.ViewHolder> {
+
     private final ArrayList<Videojuego> videojuegos;
 
     public AdaptadorVideojuegos(ArrayList<Videojuego> videojuegos) {
@@ -37,16 +40,19 @@ public class AdaptadorVideojuegos
                 .load(videojuego.getImagen())
                 .into(holder.ivImagen);
 
-        holder.itemView.setOnClickListener(v ->
-                Toast.makeText(v.getContext(),
-                        videojuego.getTitulo(),
-                        Toast.LENGTH_SHORT).show());
+        // Al tocar la fila se abre el detalle y se le pasa el id
+        holder.itemView.setOnClickListener(v -> {
+            Intent intent = new Intent(v.getContext(), DetalleActivity.class);
+            intent.putExtra(DetalleActivity.EXTRA_ID, videojuego.getId());
+            v.getContext().startActivity(intent);
+        });
     }
 
     @Override
     public int getItemCount() {
         return videojuegos.size();
     }
+
     public static class ViewHolder extends RecyclerView.ViewHolder {
         ImageView ivImagen;
         TextView tvTitulo;
@@ -60,6 +66,3 @@ public class AdaptadorVideojuegos
         }
     }
 }
-
-
-

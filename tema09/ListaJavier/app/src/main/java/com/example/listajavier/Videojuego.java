@@ -5,8 +5,10 @@ public class Videojuego {
     private String titulo;
     private String plataforma;
     private String imagen;
+    private int id;
 
-    public Videojuego(String titulo, String plataforma, String imagen) {
+    public Videojuego(int id, String titulo, String plataforma, String imagen) {
+        this.id = id;
         this.titulo = titulo;
         this.plataforma = plataforma;
         this.imagen = imagen;
@@ -22,5 +24,9 @@ public class Videojuego {
 
     public String getImagen() {
         return imagen;
+    }
+
+    public int getId() {
+        return id;
     }
 }
