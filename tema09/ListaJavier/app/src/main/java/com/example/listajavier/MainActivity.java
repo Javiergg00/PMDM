@@ -2,6 +2,7 @@ package com.example.listajavier;
 
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -17,6 +18,7 @@ import com.android.volley.Request;
 import com.android.volley.RequestQueue;
 import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.Volley;
+import com.google.android.material.progressindicator.CircularProgressIndicator;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -25,13 +27,12 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
-
-    // 10.0.2.2 es tu ordenador visto desde el emulador
     private static final String URL_LISTAR = "http://10.0.2.2/api/listar.php";
 
     private final ArrayList<Videojuego> videojuegos = new ArrayList<>();
     private AdaptadorVideojuegos adaptador;
     private RequestQueue cola;
+    private CircularProgressIndicator progreso;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,7 +45,6 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        // La lista: cómo se colocan las filas y quién las pinta
         RecyclerView rvLista = findViewById(R.id.rvLista);
         rvLista.setLayoutManager(new LinearLayoutManager(this));
         rvLista.addItemDecoration(
@@ -53,20 +53,26 @@ public class MainActivity extends AppCompatActivity {
         rvLista.setAdapter(adaptador);
 
         // Los datos: se piden al servidor
+        progreso = findViewById(R.id.progreso);
         cola = Volley.newRequestQueue(this);
         cargarVideojuegos();
     }
-
-    // Pide la lista a listar.php
     private void cargarVideojuegos() {
+        progreso.setVisibility(View.VISIBLE);
         JsonArrayRequest peticion = new JsonArrayRequest(
                 Request.Method.GET, URL_LISTAR, null,
-                respuesta -> rellenarLista(respuesta),
-                error -> Log.e("MainActivity", "No se pudo pedir la lista", error));
+                respuesta -> {
+                    progreso.setVisibility(View.GONE);
+                    rellenarLista(respuesta);
+                },
+                error -> {
+                    progreso.setVisibility(View.GONE);
+                    Log.e("MainActivity", "No se pudo pedir la lista", error);
+                    Toast.makeText(this, "No se ha podido conectar con el servidor",
+                            Toast.LENGTH_LONG).show();
+                });
         cola.add(peticion);
     }
-
-    // Convierte el JSONArray de la respuesta en objetos Videojuego
     private void rellenarLista(JSONArray array) {
         videojuegos.clear();
         try {
