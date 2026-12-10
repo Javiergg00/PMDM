@@ -13,18 +13,25 @@ import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.android.volley.Request;
+import com.android.volley.RequestQueue;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.Volley;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
+
+    // 10.0.2.2 es tu ordenador visto desde el emulador
+    private static final String URL_LISTAR = "http://10.0.2.2/api/listar.php";
+
+    private final ArrayList<Videojuego> videojuegos = new ArrayList<>();
+    private AdaptadorVideojuegos adaptador;
+    private RequestQueue cola;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,10 +44,32 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        // 1. Los datos: se leen de res/raw/datos.json
-        ArrayList<Videojuego> videojuegos = new ArrayList<>();
+        // La lista: cómo se colocan las filas y quién las pinta
+        RecyclerView rvLista = findViewById(R.id.rvLista);
+        rvLista.setLayoutManager(new LinearLayoutManager(this));
+        rvLista.addItemDecoration(
+                new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+        adaptador = new AdaptadorVideojuegos(videojuegos);
+        rvLista.setAdapter(adaptador);
+
+        // Los datos: se piden al servidor
+        cola = Volley.newRequestQueue(this);
+        cargarVideojuegos();
+    }
+
+    // Pide la lista a listar.php
+    private void cargarVideojuegos() {
+        JsonArrayRequest peticion = new JsonArrayRequest(
+                Request.Method.GET, URL_LISTAR, null,
+                respuesta -> rellenarLista(respuesta),
+                error -> Log.e("MainActivity", "No se pudo pedir la lista", error));
+        cola.add(peticion);
+    }
+
+    // Convierte el JSONArray de la respuesta en objetos Videojuego
+    private void rellenarLista(JSONArray array) {
+        videojuegos.clear();
         try {
-            JSONArray array = new JSONArray(leerRaw(R.raw.datos));
             for (int i = 0; i < array.length(); i++) {
                 JSONObject objeto = array.getJSONObject(i);
                 videojuegos.add(new Videojuego(
@@ -48,30 +77,10 @@ public class MainActivity extends AppCompatActivity {
                         objeto.getString("plataforma"),
                         objeto.getString("imagen")));
             }
-        } catch (IOException | JSONException e) {
-            Log.e("MainActivity", "No se pudo leer datos.json", e);
-            Toast.makeText(this, "No se pudo leer datos.json", Toast.LENGTH_LONG).show();
+        } catch (JSONException e) {
+            Log.e("MainActivity", "El JSON de la respuesta no es válido", e);
+            Toast.makeText(this, "No se pudo leer la respuesta del servidor", Toast.LENGTH_LONG).show();
         }
-
-        // 2. La lista: cómo se colocan las filas y quién las pinta
-        RecyclerView rvLista = findViewById(R.id.rvLista);
-        rvLista.setLayoutManager(new LinearLayoutManager(this));
-        rvLista.addItemDecoration(
-                new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
-        rvLista.setAdapter(new AdaptadorVideojuegos(videojuegos));
-    }
-
-    // Lee un archivo de res/raw y lo devuelve como texto
-    private String leerRaw(int idRecurso) throws IOException {
-        try (InputStream entrada = getResources().openRawResource(idRecurso);
-             BufferedReader lector = new BufferedReader(
-                     new InputStreamReader(entrada, StandardCharsets.UTF_8))) {
-            StringBuilder texto = new StringBuilder();
-            String linea;
-            while ((linea = lector.readLine()) != null) {
-                texto.append(linea).append('\n');
-            }
-            return texto.toString();
-        }
+        adaptador.notifyDataSetChanged();
     }
 }
